@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trade Logger</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0f1117;
+    --card:     #1a1d27;
+    --border:   #2a2d3a;
+    --accent:   #3d7099;
+    --accent2:  #4a8ab5;
+    --green:    #22c55e;
+    --red:      #ef4444;
+    --amber:    #f59e0b;
+    --blue:     #60a5fa;
+    --text:     #e2e8f0;
+    --muted:    #94a3b8;
+    --inputbg:  #12151f;
+    --darkgreen:#14532d;
+    --darkred:  #450a0a;
+    --darkblue: #1e3a5f;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    background: var(--accent);
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .header-title { font-weight: 700; font-size: 15px; }
+  .header-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .header-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-green { background: var(--darkgreen); color: var(--green); border-color: var(--green); }
+  .btn-amber { background: transparent; color: var(--amber); border-color: var(--amber); }
+  .btn-red { background: transparent; color: var(--red); border-color: var(--darkred); }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* ── MAIN ── */
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  /* ── FORM ── */
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 600px) {
+    .form-grid-3, .form-grid-4, .form-grid-2 { grid-template-columns: 1fr 1fr; }
+  }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .field input, .field select, .field textarea {
+    background: var(--inputbg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    outline: none;
+    width: 100%;
+    font-family: inherit;
+  }
+  .field select { cursor: pointer; }
+  .field textarea { resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .divider {
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+    padding-top: 16px;
+  }
+  .divider-label {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 12px;
+  }
+
+  /* ── TRADE ROWS ── */
+  .trade-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .trade-row-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .trade-identity {}
+  .trade-ticker-row {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+  }
+  .trade-ticker { font-weight: 800; font-size: 16px; }
+  .trade-exchange {
+    color: var(--muted); font-size: 11px;
+    background: var(--inputbg); padding: 1px 6px; border-radius: 4px;
+  }
+  .trade-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+  .trade-strategy { color: var(--accent2); font-weight: 600; }
+  .trade-sep { color: var(--muted); }
+  .trade-date { color: var(--muted); }
+  .trade-score { color: var(--muted); }
+
+  .trade-prices {
+    display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
+  }
+  .price-col { text-align: center; }
+  .price-label {
+    color: var(--muted); font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 2px;
+  }
+  .price-val { font-size: 13px; font-weight: 600; }
+  .price-stop { color: var(--red); }
+  .price-target { color: var(--green); }
+
+  .trade-actions { display: flex; gap: 6px; align-items: center; }
+
+  .trade-notes {
+    background: var(--inputbg);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* ── BADGES ── */
+  .badge {
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .badge-open     { background: var(--darkblue); color: var(--blue); }
+  .badge-entered  { background: var(--darkblue); color: var(--blue); }
+  .badge-passed   { background: var(--border);   color: var(--muted); }
+  .badge-t1       { background: var(--darkgreen); color: var(--green); }
+  .badge-t2       { background: var(--darkgreen); color: #4ade80; }
+  .badge-stopped  { background: var(--darkred);   color: var(--red); }
+  .badge-expired  { background: var(--border);    color: var(--muted); }
+  .badge-act      { color: var(--green); font-weight: 600; }
+  .badge-watch    { color: var(--amber); font-weight: 600; }
+
+  /* ── R BADGE ── */
+  .r-badge { font-weight: 700; font-size: 13px; }
+  .r-pos   { color: var(--green); }
+  .r-neg   { color: var(--red); }
+  .r-null  { color: var(--muted); }
+
+  /* ── STATS ── */
+  .stats-grid {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    flex: 1; min-width: 120px;
+  }
+  .stat-label {
+    color: var(--muted); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;
+  }
+  .stat-value { font-size: 26px; font-weight: 700; }
+  .stat-sub   { color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+  /* ── TABLE ── */
+  .strat-table { width: 100%; border-collapse: collapse; }
+  .strat-table th {
+    padding: 10px 16px; text-align: left;
+    color: var(--muted); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.8px;
+    font-weight: 600;
+    background: var(--inputbg);
+  }
+  .strat-table td { padding: 12px 16px; font-size: 13px; }
+  .strat-table tr + tr td { border-top: 1px solid var(--border); }
+
+  /* ── FILTERS ── */
+  .filters {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    align-items: center; margin-bottom: 16px;
+  }
+  .filter-count { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 48px;
+    text-align: center;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 12px; }
+  .empty-title { font-weight: 600; margin-bottom: 8px; }
+  .empty-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; top: 16px; right: 16px; z-index: 999;
+    padding: 10px 18px; border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    display: none;
+    transition: opacity 0.3s;
+  }
+  #toast.ok  { background: var(--darkgreen); color: var(--green);  border: 1px solid var(--green); }
+  #toast.err { background: var(--darkred);   color: var(--red);    border: 1px solid var(--red); }
+
+  /* ── EXPORT ── */
+  .export-box {
+    background: #1a2235;
+    border: 1px solid #2a3a6a;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+  }
+  .export-box-title { color: #93c5fd; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .export-box-body  { color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .export-box-body strong { color: var(--text); }
+  .export-textarea {
+    background: var(--inputbg);
+    border: 1px solid var(--border);
+    color: #a5f3fc;
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 11px;
+    font-family: monospace;
+    width: 100%;
+    resize: vertical;
+    line-height: 1.5;
+    outline: none;
+    cursor: text;
+  }
+  .export-hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
+
+  .trade-list { display: flex; flex-direction: column; gap: 16px; }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<header>
+  <div class="header-left">
+    <div class="logo">📊</div>
+    <div>
+      <div class="header-title">Trade Logger</div>
+      <div class="header-sub" id="header-sub">0 signals logged</div>
+    </div>
+  </div>
+  <div class="header-nav">
+    <button class="btn active" id="nav-log"   onclick="showView('log')">Trade Log</button>
+    <button class="btn"        id="nav-stats" onclick="showView('stats')">Stats</button>
+    <button class="btn"        id="nav-add"   onclick="startAdd()">+ Log Trade</button>
+    <button class="btn btn-green" id="btn-export" onclick="showView('export')" disabled>⎘ Export JSON</button>
+  </div>
+</header>
+
+<main id="main-content">
+  <!-- views rendered by JS -->
+</main>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────────────────────
+const STORAGE_KEY = "trade-logger-v1";
+const STRATEGIES  = ["S&R Bounce","Breakout","Range Trade","Pullback"];
+const VERDICTS    = ["Act","Watch"];
+const OUTCOMES    = ["Open","Entered","Passed","Triggered - Target 1","Triggered - Target 2","Stopped Out","Expired"];
+
+let trades  = [];
+let editId  = null;
+let curView = "log";
+let filterStrategy = "All";
+let filterOutcome  = "All";
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) trades = JSON.parse(raw);
+  } catch(e) { trades = []; }
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(trades)); } catch(e) {}
+}
+
+// ─────────────────────────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────────────────────────
+function calcR(entry, stop, exit) {
+  const e = parseFloat(entry), s = parseFloat(stop), x = parseFloat(exit);
+  if (!e || !s || !x || e === s) return null;
+  return ((x - e) / Math.abs(e - s)).toFixed(2);
+}
+
+function today() { return new Date().toISOString().split("T")[0]; }
+
+function showToast(msg, ok=true) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = ok ? "ok" : "err";
+  t.style.display = "block";
+  setTimeout(() => { t.style.display = "none"; }, 2500);
+}
+
+function esc(str) {
+  return String(str||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function badgeClass(outcome) {
+  const m = {
+    "Open":"badge-open","Entered":"badge-entered","Passed":"badge-passed",
+    "Triggered - Target 1":"badge-t1","Triggered - Target 2":"badge-t2",
+    "Stopped Out":"badge-stopped","Expired":"badge-expired"
+  };
+  return m[outcome] || "badge-open";
+}
+
+function badgeLabel(outcome) {
+  const m = {
+    "Open":"Open","Entered":"Entered","Passed":"Passed",
+    "Triggered - Target 1":"T1 Hit ✓","Triggered - Target 2":"T2 Hit ✓✓",
+    "Stopped Out":"Stopped","Expired":"Expired"
+  };
+  return m[outcome] || outcome;
+}
+
+function rHtml(r) {
+  if (r === null || r === undefined) return '<span class="r-null">—</span>';
+  const v = parseFloat(r);
+  const cls = v > 0 ? "r-pos" : v < 0 ? "r-neg" : "r-null";
+  const sign = v > 0 ? "+" : "";
+  return `<span class="r-badge ${cls}">${sign}${r}R</span>`;
+}
+
+function updateHeaderSub() {
+  document.getElementById("header-sub").textContent =
+    `${trades.length} signal${trades.length !== 1 ? "s" : ""} logged`;
+  document.getElementById("btn-export").disabled = trades.length === 0;
+}
+
+// ─────────────────────────────────────────────────────────────
+// STATS
+// ─────────────────────────────────────────────────────────────
+function computeStats() {
+  const resolved = trades.filter(t =>
+    ["Triggered - Target 1","Triggered - Target 2","Stopped Out"].includes(t.outcome));
+  const wins   = resolved.filter(t => t.outcome.startsWith("Triggered"));
+  const losses = resolved.filter(t => t.outcome === "Stopped Out");
+  const wr     = resolved.length ? Math.round(wins.length / resolved.length * 100) : null;
+  const rVals  = resolved
+    .map(t => parseFloat(t.rMultiple ?? calcR(t.entryPrice, t.stopPrice, t.exitPrice)))
+    .filter(v => !isNaN(v));
+  const avgR = rVals.length ? (rVals.reduce((a,b)=>a+b,0)/rVals.length).toFixed(2) : null;
+  const exp  = wr !== null && avgR !== null
+    ? ((wr/100 * parseFloat(avgR)) - (1 - wr/100) * 1).toFixed(2) : null;
+  const stratStats = STRATEGIES.map(s => {
+    const st = resolved.filter(t => t.strategy === s);
+    const sw = st.filter(t => t.outcome.startsWith("Triggered"));
+    const swr = st.length ? Math.round(sw.length/st.length*100) : null;
+    const srs = st.map(t => parseFloat(t.rMultiple ?? calcR(t.entryPrice,t.stopPrice,t.exitPrice)))
+                   .filter(v => !isNaN(v));
+    const sar = srs.length ? (srs.reduce((a,b)=>a+b,0)/srs.length).toFixed(2) : null;
+    return { strategy:s, total:st.length, wins:sw.length, winRate:swr, avgR:sar };
+  });
+  return { resolved, wins, losses, winRate:wr, avgR, exp, stratStats };
+}
+
+// ─────────────────────────────────────────────────────────────
+// VIEWS
+// ─────────────────────────────────────────────────────────────
+function showView(view) {
+  curView = view;
+  ["log","stats","add","export"].forEach(v => {
+    const btn = document.getElementById(`nav-${v}`);
+    if (btn) btn.classList.toggle("active", v === view);
+  });
+  render();
+}
+
+function startAdd() {
+  editId = null;
+  showView("add");
+}
+
+function render() {
+  const main = document.getElementById("main-content");
+  updateHeaderSub();
+  if (curView === "log")    main.innerHTML = renderLog();
+  if (curView === "stats")  main.innerHTML = renderStats();
+  if (curView === "add")    main.innerHTML = renderForm();
+  if (curView === "export") main.innerHTML = renderExport();
+}
+
+// ─────────────────────────────────────────────────────────────
+// LOG VIEW
+// ─────────────────────────────────────────────────────────────
+function renderLog() {
+  const filtered = trades.filter(t => {
+    if (filterStrategy !== "All" && t.strategy !== filterStrategy) return false;
+    if (filterOutcome  !== "All" && t.outcome  !== filterOutcome)  return false;
+    return true;
+  });
+
+  const stratOpts = ["All",...STRATEGIES].map(s =>
+    `<option value="${s}" ${filterStrategy===s?"selected":""}>${s}</option>`).join("");
+  const outcOpts  = ["All",...OUTCOMES].map(o =>
+    `<option value="${o}" ${filterOutcome===o?"selected":""}>${o}</option>`).join("");
+
+  if (trades.length === 0) return `
+    <div class="empty">
+      <div class="empty-icon">📋</div>
+      <div class="empty-title">No trades logged yet</div>
+      <div class="empty-sub">Log a signal after every triage or strategy analysis — even ones you don't enter.</div>
+      <button class="btn btn-primary" onclick="startAdd()">Log First Trade</button>
+    </div>`;
+
+  const rows = filtered.map(t => {
+    const r = t.rMultiple ?? calcR(t.entryPrice, t.stopPrice, t.exitPrice);
+    const bClass = badgeClass(t.outcome);
+    const bLabel = badgeLabel(t.outcome);
+    const vClass = t.verdict === "Act" ? "badge-act" : "badge-watch";
+    return `
+    <div class="trade-row">
+      <div class="trade-row-top">
+        <div class="trade-identity">
+          <div class="trade-ticker-row">
+            <span class="trade-ticker">${esc(t.ticker)}</span>
+            <span class="trade-exchange">${esc(t.exchange)}</span>
+            <span class="badge ${bClass}">${bLabel}</span>
+          </div>
+          <div class="trade-meta">
+            <span class="trade-strategy">${esc(t.strategy)}</span>
+            <span class="trade-sep">·</span>
+            <span class="${vClass}">${esc(t.verdict)}</span>
+            ${t.checklistScore ? `<span class="trade-sep">·</span><span class="trade-score">Score: ${esc(t.checklistScore)}</span>` : ""}
+            <span class="trade-sep">·</span>
+            <span class="trade-date">${esc(t.date)}</span>
+          </div>
+        </div>
+        <div class="trade-prices">
+          ${t.entryPrice ? `<div class="price-col"><div class="price-label">Entry</div><div class="price-val">${esc(t.entryPrice)}</div></div>` : ""}
+          ${t.stopPrice  ? `<div class="price-col"><div class="price-label">Stop</div><div class="price-val price-stop">${esc(t.stopPrice)}</div></div>` : ""}
+          ${t.target1    ? `<div class="price-col"><div class="price-label">T1</div><div class="price-val price-target">${esc(t.target1)}</div></div>` : ""}
+          ${t.target2    ? `<div class="price-col"><div class="price-label">T2</div><div class="price-val price-target">${esc(t.target2)}</div></div>` : ""}
+          ${t.exitPrice  ? `<div class="price-col"><div class="price-label">Exit</div><div class="price-val">${esc(t.exitPrice)}</div></div>` : ""}
+          <div class="price-col">
+            <div class="price-label">R</div>
+            ${rHtml(r)}
+          </div>
+          <div class="trade-actions">
+            <button class="btn btn-ghost" style="padding:5px 10px;font-size:11px" onclick="editTrade('${t.id}')">Edit</button>
+            <button class="btn btn-red"   style="padding:5px 10px;font-size:11px" onclick="deleteTrade('${t.id}')">×</button>
+          </div>
+        </div>
+      </div>
+      ${t.notes ? `<div class="trade-notes">${esc(t.notes)}</div>` : ""}
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="filters">
+      <select class="field" style="min-width:160px;background:var(--inputbg);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 10px;font-size:13px;outline:none;cursor:pointer"
+        onchange="filterStrategy=this.value;render()">${stratOpts}</select>
+      <select class="field" style="min-width:160px;background:var(--inputbg);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 10px;font-size:13px;outline:none;cursor:pointer"
+        onchange="filterOutcome=this.value;render()">${outcOpts}</select>
+      <span class="filter-count">${filtered.length} of ${trades.length} trades</span>
+    </div>
+    <div class="trade-list">${rows}</div>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// STATS VIEW
+// ─────────────────────────────────────────────────────────────
+function renderStats() {
+  const { resolved, wins, losses, winRate, avgR, exp, stratStats } = computeStats();
+  const wrStr  = winRate !== null ? `${winRate}%` : "—";
+  const arStr  = avgR    !== null ? `${parseFloat(avgR)>0?"+":""}${avgR}R` : "—";
+  const expStr = exp     !== null ? `${parseFloat(exp)>0?"+":""}${exp}R`   : "—";
+  const wrCol  = winRate !== null ? (winRate>=50?"var(--green)":"var(--red)") : "var(--muted)";
+  const arCol  = avgR    !== null ? (parseFloat(avgR)>=0?"var(--green)":"var(--red)") : "var(--muted)";
+  const exCol  = exp     !== null ? (parseFloat(exp)>0?"var(--green)":"var(--red)") : "var(--muted)";
+
+  const stratRows = stratStats.map((s,i) => {
+    const wrC = s.winRate!==null ? (s.winRate>=50?"var(--green)":"var(--red)") : "var(--muted)";
+    const arC = s.avgR!==null ? (parseFloat(s.avgR)>=0?"var(--green)":"var(--red)") : "var(--muted)";
+    return `<tr>
+      <td style="font-weight:600">${s.strategy}</td>
+      <td style="color:var(--muted)">${s.total||"—"}</td>
+      <td style="color:var(--muted)">${s.total?s.wins:"—"}</td>
+      <td style="color:${wrC};font-weight:700">${s.winRate!==null?s.winRate+"%":"—"}</td>
+      <td>${rHtml(s.avgR)}</td>
+    </tr>`;
+  }).join("");
+
+  const noData = resolved.length === 0
+    ? `<div style="color:var(--muted);text-align:center;padding:40px;font-size:13px">No resolved trades yet. Stats populate as trades close.</div>` : "";
+
+  return `
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Signals</div>
+        <div class="stat-value">${trades.length}</div>
+        <div class="stat-sub">${resolved.length} resolved</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Win Rate</div>
+        <div class="stat-value" style="color:${wrCol}">${wrStr}</div>
+        <div class="stat-sub">${wins.length}W / ${losses.length}L</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg R</div>
+        <div class="stat-value" style="color:${arCol}">${arStr}</div>
+        <div class="stat-sub">per resolved trade</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Expectancy</div>
+        <div class="stat-value" style="color:${exCol}">${expStr}</div>
+        <div class="stat-sub">per trade avg</div>
+      </div>
+    </div>
+    <div class="card" style="overflow:hidden;padding:0">
+      <div style="padding:14px 20px;border-bottom:1px solid var(--border);font-weight:600;font-size:13px">Performance by Strategy</div>
+      <table class="strat-table">
+        <thead><tr>
+          ${["Strategy","Resolved","Wins","Win Rate","Avg R"].map(h=>`<th>${h}</th>`).join("")}
+        </tr></thead>
+        <tbody>${stratRows}</tbody>
+      </table>
+      ${noData}
+    </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// FORM VIEW
+// ─────────────────────────────────────────────────────────────
+function renderForm() {
+  const t = editId ? trades.find(t => t.id === editId) : {};
+  const v = (k, def="") => esc(t[k] ?? def);
+  const sel = (k, opts, def) => opts.map(o =>
+    `<option value="${o}" ${(t[k]||def)===o?"selected":""}>${o}</option>`).join("");
+
+  const r = calcR(t.entryPrice, t.stopPrice, t.exitPrice);
+  const rPreview = t.entryPrice && t.stopPrice && t.exitPrice
+    ? `<div style="color:var(--muted);font-size:12px;margin-bottom:12px">R multiple: ${rHtml(r)}</div>` : "";
+
+  return `
+  <div class="card" style="max-width:700px">
+    <div style="font-weight:700;font-size:15px;margin-bottom:20px">${editId?"Edit Trade":"Log New Signal"}</div>
+
+    <div class="form-grid-3">
+      <div class="field"><label>Date</label><input type="date" id="f-date" value="${v("date",today())}"></div>
+      <div class="field"><label>Ticker</label><input type="text" id="f-ticker" value="${v("ticker")}" placeholder="e.g. LLOY"></div>
+      <div class="field"><label>Exchange</label><select id="f-exchange">${sel("exchange",["LSE","NYSE","NASDAQ","TSX","Other"],"LSE")}</select></div>
+    </div>
+    <div class="form-grid-3">
+      <div class="field"><label>Strategy</label><select id="f-strategy">${sel("strategy",STRATEGIES,"S&R Bounce")}</select></div>
+      <div class="field"><label>Verdict</label><select id="f-verdict">${sel("verdict",VERDICTS,"Act")}</select></div>
+      <div class="field"><label>Checklist Score</label><input type="text" id="f-score" value="${v("checklistScore")}" placeholder="e.g. 4/5"></div>
+    </div>
+
+    <div class="divider">
+      <div class="divider-label">Trade Structure</div>
+      <div class="form-grid-4">
+        <div class="field"><label>Entry Price</label><input type="text" id="f-entry" value="${v("entryPrice")}" placeholder="e.g. 107"></div>
+        <div class="field"><label>Stop Price</label><input type="text" id="f-stop"  value="${v("stopPrice")}"  placeholder="e.g. 103"></div>
+        <div class="field"><label>Target 1</label><input type="text" id="f-t1" value="${v("target1")}" placeholder="e.g. 114"></div>
+        <div class="field"><label>Target 2</label><input type="text" id="f-t2" value="${v("target2")}" placeholder="e.g. 120"></div>
+      </div>
+    </div>
+
+    <div class="divider">
+      <div class="divider-label">Outcome (update when trade resolves)</div>
+      <div class="form-grid-2">
+        <div class="field"><label>Outcome</label><select id="f-outcome">${sel("outcome",OUTCOMES,"Open")}</select></div>
+        <div class="field"><label>Exit Price</label><input type="text" id="f-exit" value="${v("exitPrice")}" placeholder="Fill when closed"></div>
+      </div>
+      ${rPreview}
+    </div>
+
+    <div class="field" style="margin-bottom:20px">
+      <label>Notes</label>
+      <textarea id="f-notes" rows="3" placeholder="Candle shape, Pine Script reading, why you took or passed, what happened...">${v("notes")}</textarea>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="submitForm()" style="padding:10px 24px;font-size:13px">${editId?"Save Changes":"Log Trade"}</button>
+      <button class="btn btn-ghost"   onclick="cancelForm()" style="padding:10px 16px;font-size:13px">Cancel</button>
+    </div>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// EXPORT VIEW
+// ─────────────────────────────────────────────────────────────
+function renderExport() {
+  const json = JSON.stringify(trades, null, 2);
+  return `
+    <div class="export-box">
+      <div class="export-box-title">How to generate your PDF report</div>
+      <div class="export-box-body">
+        1. Select all the text in the box below (click inside it, then Ctrl+A or Cmd+A)<br>
+        2. Copy it (Ctrl+C or Cmd+C)<br>
+        3. Go to Claude chat and say <strong>"generate PDF report"</strong> then paste the data
+      </div>
+    </div>
+    <textarea class="export-textarea" rows="20" readonly onclick="this.select()">${esc(json)}</textarea>
+    <div class="export-hint">Click inside the box to select all · ${trades.length} trade${trades.length!==1?"s":""} · ${json.length} characters</div>
+    <br>
+    <button class="btn btn-ghost" onclick="showView('log')" style="margin-top:8px">← Back to Trade Log</button>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// ACTIONS
+// ─────────────────────────────────────────────────────────────
+function submitForm() {
+  const ticker = document.getElementById("f-ticker").value.trim().toUpperCase();
+  if (!ticker) { showToast("Ticker is required", false); return; }
+  const entry  = document.getElementById("f-entry").value;
+  const stop   = document.getElementById("f-stop").value;
+  const exit   = document.getElementById("f-exit").value;
+  const r      = calcR(entry, stop, exit);
+  const record = {
+    id:            editId || Date.now().toString(),
+    date:          document.getElementById("f-date").value,
+    ticker,
+    exchange:      document.getElementById("f-exchange").value,
+    strategy:      document.getElementById("f-strategy").value,
+    verdict:       document.getElementById("f-verdict").value,
+    checklistScore:document.getElementById("f-score").value,
+    entryPrice:    entry,
+    stopPrice:     stop,
+    target1:       document.getElementById("f-t1").value,
+    target2:       document.getElementById("f-t2").value,
+    exitPrice:     exit,
+    outcome:       document.getElementById("f-outcome").value,
+    notes:         document.getElementById("f-notes").value,
+    rMultiple:     r,
+  };
+  if (editId) {
+    trades = trades.map(t => t.id === editId ? record : t);
+  } else {
+    trades = [record, ...trades];
+  }
+  save();
+  editId = null;
+  showToast(editId ? "Trade updated" : "Trade logged");
+  showView("log");
+}
+
+function cancelForm() {
+  editId = null;
+  showView("log");
+}
+
+function editTrade(id) {
+  editId = id;
+  showView("add");
+}
+
+function deleteTrade(id) {
+  if (!confirm("Remove this trade?")) return;
+  trades = trades.filter(t => t.id !== id);
+  save();
+  showToast("Trade removed");
+  render();
+}
+
+// ─────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────
+load();
+render();
+</script>
+</body>
+</html>
